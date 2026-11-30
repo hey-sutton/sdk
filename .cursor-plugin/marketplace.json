@@ -10,7 +10,7 @@
     {
       "name": "sutton",
       "source": "./",
-      "description": "Sutton agent skills. The current skill builds, drafts, and publishes Sutton Studio and custom apps."
+      "description": "Sutton agent skills. sutton-app builds, drafts, and publishes Sutton Studio and custom apps, and sutton-docs finds the right Sutton documentation."
     }
   ]
 }

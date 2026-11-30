@@ -1,7 +1,9 @@
 # Sutton agent plugin
 
 Agent skills for building Sutton apps with Claude Code, Cursor and Codex. The `sutton-app` skill
-builds, drafts and publishes Sutton Studio and custom apps through the Sutton MCP server.
+builds, drafts and publishes Sutton Studio and custom apps through the Sutton MCP server, and
+`sutton-docs` finds the right Sutton documentation through it. The Sutton MCP server also serves
+these skills itself.
 
 ## Install
 

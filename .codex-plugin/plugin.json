@@ -1,7 +1,7 @@
 {
   "name": "sutton",
-  "version": "0.4.0",
-  "description": "Sutton agent skills. The current skill, sutton-app, builds, drafts, and publishes Sutton Studio and custom apps.",
+  "version": "0.5.0",
+  "description": "Sutton agent skills. sutton-app builds, drafts, and publishes Sutton Studio and custom apps, and sutton-docs finds the right Sutton documentation.",
   "author": {
     "name": "Sutton"
   },
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Sutton",
     "shortDescription": "Sutton agent skills",
-    "longDescription": "Sutton agent skills. The current skill, sutton-app, scaffolds, builds, packs, drafts, and publishes Sutton Studio and custom apps (React + MUI frontends with optional Worker backends). Publishing needs a Sutton account and the Sutton MCP connection.",
+    "longDescription": "Sutton agent skills. sutton-app scaffolds, builds, packs, drafts, and publishes Sutton Studio and custom apps (React + MUI frontends with optional Worker backends), and sutton-docs finds the right Sutton documentation through the Sutton MCP connection. Publishing needs a Sutton account and the Sutton MCP connection.",
     "developerName": "Sutton",
     "category": "Developer Tools",
     "capabilities": [],
