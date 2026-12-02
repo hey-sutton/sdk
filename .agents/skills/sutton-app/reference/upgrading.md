@@ -45,6 +45,19 @@ Sutton as the app's bot. Switch the calls to `api.query(...)`, which takes mutat
 ([proxy-and-api.md](proxy-and-api.md#sutton-api-from-the-backend)), then remove the token from
 the manifest's env and secrets and tell the user they can revoke it.
 
+## A backend catches errors from `api.query`, or checks for `UPSTREAM_ERROR` or a `502`
+
+A Sutton API call refused for going over a request limit used to throw a `HandlerError` with code
+`UPSTREAM_ERROR` and status `502`. It now throws code `RATE_LIMITED` with status `429`, the
+limit's message, and `limit` and `retryAfterSeconds` when the response had them. A `fetch` or webhook handler that doesn't catch it now answers `429`
+instead of `502`.
+
+- Where the app treats `UPSTREAM_ERROR` or `502` as "Sutton is down", handle `RATE_LIMITED`
+  separately: reduce the requests that action makes, and don't retry in a loop
+  ([proxy-and-api.md](proxy-and-api.md#request-limits)).
+- Where the frontend reads the backend's error, a `RATE_LIMITED` code with status `429` now
+  arrives instead of `UPSTREAM_ERROR`, and `AppErrorAlert` shows the rate-limit guidance.
+
 <!--
 Maintainers: add a note when a release renames, removes or changes the behaviour of anything an
 app can use. Start the heading with what to grep for in the app, not a version number, and keep

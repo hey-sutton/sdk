@@ -129,12 +129,34 @@ Every call from the app goes through Sutton's proxy, which enforces these limits
 | Request body (Sutton API and backend) | 250KB of JSON | `413 PAYLOAD_TOO_LARGE` (currently a 413 HTML page with no error code) |
 | Backend response size | 5MB | `502 BACKEND_RESPONSE_TOO_LARGE` |
 | Backend response time | 10s | `502 BACKEND_UNAVAILABLE` |
-| Requests per user session | 60 per minute | `429 RATE_LIMITED` |
-| Requests per app, all users | 600 per minute | `429 RATE_LIMITED` |
+| Sutton API requests per user session | 60 per minute by default | `429 RATE_LIMITED` |
+| Backend calls per user session | Same as the Sutton API limit | `429 RATE_LIMITED` |
+| Backend Sutton API calls with no user behind them | 60 per minute by default | `429 RATE_LIMITED` |
+| Requests per app, all users together | 600 per minute, or 10 times the per-user limit when that's more | `429 RATE_LIMITED` |
+| Sutton API requests per app with no user behind them (jobs, schedules, webhooks) | The same, counted separately | `429 RATE_LIMITED` |
+| Webhook deliveries to an app | 600 per minute, and 120 per minute from one sender IP | `429 RATE_LIMITED` |
 
-The per-session budget is shared by every Sutton API and backend call the app makes for that
-user, including the Sutton API calls the backend makes on the user's behalf. Opening a screen
-that fires 15 queries uses a quarter of it.
+The per-session Sutton API budget is shared by every Sutton API call the app makes for that user,
+from the frontend and from the backend on the user's behalf. Opening a screen that fires 15
+queries uses a quarter of it. Calls from the frontend to the app's backend count separately, at
+the same limit. Jobs, schedules and webhooks that call the Sutton API with no user behind them
+share another budget of the same size. Each user's allowance is their own: it is not a total for
+the organization or the app. All of an app's users together, and all its background work, each
+also have an app-wide ceiling. Only requests a user's own limit allows count toward it, so one
+busy or retrying user can't use up what the others or the jobs need.
+
+60 per minute is the default. Sutton support can raise it for an organization when its apps
+genuinely need more, up to 600, but design to fit the default. Going over any of these limits
+returns `429 RATE_LIMITED` with a message naming the limit and how to cut request volume,
+plus `limit` and `retryAfterSeconds` (on `error` from the proxy, on `errors[0].extensions` from the
+Sutton API). A `429` from the proxy's own limits also carries a `Retry-After` header with the
+seconds to wait; a `429` the Sutton API returns arrives without one, so read `retryAfterSeconds`.
+The SDKs keep both fields: in a backend, `api.query` throws a `HandlerError` with code
+`RATE_LIMITED`, status `429`, `limit` and `retryAfterSeconds`. A `fetch` or webhook handler that
+doesn't catch it answers with that error as is. In a job or schedule, an uncaught error fails the
+run, which records only its message, so catch `HandlerError` with code `RATE_LIMITED` there to
+read `retryAfterSeconds`. In React the parsed `AppError` carries both fields too. `limit` and
+`retryAfterSeconds` can be absent, as on a `429` from an older Sutton.
 
 Design for these limits from the start:
 

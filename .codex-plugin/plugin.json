@@ -1,6 +1,6 @@
 {
   "name": "sutton",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Sutton agent skills. sutton-app builds, drafts, and publishes Sutton Studio and custom apps, and sutton-docs finds the right Sutton documentation.",
   "author": {
     "name": "Sutton"
