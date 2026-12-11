@@ -49,7 +49,13 @@ host can do some of these on the app's behalf (scanning, for example).
 
 ## Do use (works in-frame)
 
-- SPA navigation and in-iframe links (same document / React Router-style)
+- SPA navigation and in-iframe links (same document). Keep the app's route in the URL hash
+  with `useAppRoute()` from `@heysutton/sdk-react` (or React Router's `HashRouter`). Where the
+  host supports it, Sutton shows it in the page URL, so Back, refresh and shared links return to
+  the same screen; elsewhere the app still works but opens at its root. Don't use a `token` query
+  key, which Sutton keeps for itself. Path-based
+  routing (`BrowserRouter`, `pushState` to `/orders`) breaks on refresh, since the frame only
+  serves the app's entry page
 - MUI **Dialog**, Drawer, Menu, Popover, Snackbar — these are in-page overlays, not
   browser `window.alert`-style modals
 - Sutton proxies and hooks (`useApiQuery`, `useBackendQuery`, …)
