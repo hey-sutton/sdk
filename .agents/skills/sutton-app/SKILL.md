@@ -260,9 +260,9 @@ inside App Builder; anywhere else, run `npx sutton studio vendor` once, then `np
   **Request limits** below) as soon as the list grows.
 - **Backend:** `useBackendQuery` / `useBackendMutation` — do not hand-roll `/proxy/backend`.
 - **Request limits (hard):** 250KB request bodies, 5MB / 10s backend responses, and per user
-  session 60 Sutton API requests per minute, from the frontend and from the backend on the
-  user's behalf, plus a separate 60 per minute for calls to the app's backend (the defaults;
-  Sutton support can raise them for an organization, but design to fit 60). Store files in a
+  session 120 Sutton API requests per minute, from the frontend and from the backend on the
+  user's behalf, plus a separate 120 per minute for calls to the app's backend (the defaults;
+  Sutton support can raise them for an organization, but design to fit 120). Store files in a
   `bucket` binding, never as `data:` URLs in D1, and never chunk, throttle or retry your way
   around a limit. Read
   [reference/proxy-and-api.md#request-limits](reference/proxy-and-api.md#request-limits)
