@@ -2,8 +2,8 @@
 
 Sutton apps run inside a **sandboxed iframe** in the Sutton host. Design and implement
 only what that environment allows. Do not add direct downloads, new tabs, browser dialogs,
-device APIs, or anything that escapes the frame. Host-mediated downloads and printing
-are the exceptions described below.
+device APIs, or anything that escapes the frame. Host-mediated downloads, printing and
+outside links are the exceptions described below.
 
 ## Host iframe settings
 
@@ -34,7 +34,7 @@ always intercept and post JSON.
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Direct file downloads (`<a download>`, blob download links)                | No `allow-downloads` — use `invoke("download", ...)` (below)                              |
 | Direct `window.print()` / print windows                                    | No `allow-modals` or `allow-popups` — use `invoke("print", ...)` (below)                  |
-| `window.open`, `target="_blank"`, “Open in new tab”                        | No `allow-popups`                                                                         |
+| `window.open`, `target="_blank"`, “Open in new tab”                        | No `allow-popups` — use `invoke("openLink", ...)` (below)                                 |
 | `alert` / `confirm` / `prompt`                                             | No `allow-modals`                                                                         |
 | Native HTML form submission (no `preventDefault`)                          | Navigates the frame to a proxy error — always `onSubmit` + `preventDefault` + fetch/hooks |
 | Navigating the parent Sutton page (`top.location`, etc.)                    | No top-navigation flags — ask the host instead (`getHostCapabilities`)                    |
@@ -127,13 +127,32 @@ Do not use `window.open`, `target="_blank"`, blob navigation, or print-window pa
 Never ask for more sandbox flags. For PDF bytes, call `invoke("download", ...)` with
 `application/pdf`; printing accepts HTML only.
 
+## Opening an outside website
+
+The frame can't open a tab, so a button or link that goes to a website outside Sutton (a
+carrier's tracking page, a supplier portal) asks the host to open it:
+
+```ts
+import { AppHost } from "@heysutton/sdk-react";
+
+const result = await AppHost.invoke("openLink", {
+  url: "https://www.ups.com/track?tracknum=1Z999AA10123456784",
+});
+// result is {} once the user chose Open, or null if they cancelled.
+```
+
+The host shows the full address and asks the user every time; only after they choose Open
+does it open the page in a new tab. `url` must be an absolute `https://` address with no user
+name or password, or the call rejects. Call it from a click, never on load. For another
+Sutton page or Studio app, use `invoke("navigate", ...)` instead.
+
 ## Agent checklist
 
 Before shipping UI:
 
 1. File exports only via `invoke("download", ...)` — never `<a download>` / blob links
 2. Printing only via `invoke("print", ...)` with self-contained HTML under 10MB
-3. No new-tab / popup / `window.open` flows
+3. No new-tab / popup / `window.open` flows — outside websites open via `invoke("openLink", ...)`
 4. No `alert` / `confirm` / `prompt` — use MUI Dialog / `AppErrorAlert` instead
 5. No camera, mic, geo, clipboard-read, fullscreen, or other device APIs in the iframe — use a
    host method from `getHostCapabilities` where one exists

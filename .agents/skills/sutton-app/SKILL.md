@@ -237,7 +237,8 @@ inside App Builder; anywhere else, run `npx sutton studio vendor` once, then `np
   that sets camera, clipboard-read, fullscreen, geolocation, mic, and related
   features to `'none'`. **Never** implement direct downloads, `window.open` /
   `target="_blank"`, browser `alert`/`confirm`/`prompt`, or device/clipboard-read/
-  fullscreen APIs — they will not work. Copy buttons (`navigator.clipboard.writeText`
+  fullscreen APIs — they will not work. To open an outside website, call
+  `invoke("openLink", { url })`: the host asks the user, then opens it in a new tab. Copy buttons (`navigator.clipboard.writeText`
   in a click handler), form `onSubmit` + `preventDefault`, file exports via
   `invoke("download", ...)`, and HTML printing via `invoke("print", ...)` DO work. In-page MUI
   Dialog/Drawer/Snackbar are fine. Never ask to loosen the iframe sandbox. Where the
