@@ -138,11 +138,13 @@ import { AppHost } from "@heysutton/sdk-react";
 const result = await AppHost.invoke("openLink", {
   url: "https://www.ups.com/track?tracknum=1Z999AA10123456784",
 });
-// result is {} once the user chose Open, or null if they cancelled.
+// result is {} once the host has asked the browser to open the tab, or null if the user cancelled.
 ```
 
-The host shows the full address and asks the user every time; only after they choose Open
-does it open the page in a new tab. `url` must be an absolute `https://` address with no user
+The host shows the full address and asks the user before it opens the page in a new tab. They
+can allow it once, or choose Always allow so this app opens that site without asking again (they
+can remove it in Preferences). A saved site still gets the prompt when the call doesn't follow a
+click or the browser blocks the tab. `url` must be an absolute `https://` address with no user
 name or password, or the call rejects. Call it from a click, never on load. For another
 Sutton page or Studio app, use `invoke("navigate", ...)` instead.
 
