@@ -268,6 +268,13 @@ inside App Builder; anywhere else, run `npx sutton studio vendor` once, then `np
   around a limit. Read
   [reference/proxy-and-api.md#request-limits](reference/proxy-and-api.md#request-limits)
   before designing anything that stores images or files, or saves in bulk.
+- **No request loops:** never call `refetch()` or a fetch from an effect that depends on state
+  it sets; refetch only after a save or a user action. Updates return the same object when
+  nothing changed (`(d) => (d.lines === lines ? d : { ...d, lines })`). On an error, stop and
+  show it; never retry in a loop. With request pacing on (the default), Sutton pauses a read the
+  app sends over and over with `429 RATE_LIMITED` and `reason: 'loop'`: that means fix the
+  effect, not wait. See
+  [reference/proxy-and-api.md#request-limits](reference/proxy-and-api.md#request-limits).
 - **Errors:** pair a hook's `error` with `AppErrorAlert` (`onRetry` when retryable) — do not
   branch on `AppErrorCode` in UI.
 

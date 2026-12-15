@@ -158,6 +158,19 @@ run, which records only its message, so catch `HandlerError` with code `RATE_LIM
 read `retryAfterSeconds`. In React the parsed `AppError` carries both fields too. `limit` and
 `retryAfterSeconds` can be absent, as on a `429` from an older Sutton.
 
+A `429 RATE_LIMITED` with `reason: 'loop'` isn't a limit: the frontend sent the same read (same
+method, path, query and body) more than 20 times in 10 seconds, each one right after the last
+answered, so Sutton paused that request for a few seconds, longer if it keeps coming back. Sutton
+pauses loops only where the organization's request pacing is on, which is the default; elsewhere
+the same loop just runs until it hits the request limits, so fix it either way. Code in
+the app is sending it, nearly always an effect that refetches and depends on state its own answer
+sets. `AppError` has `reason: 'loop'` and `request` (`method`, and `lane`: `backend` or `api`).
+`AppErrorAlert` shows the app's users only plain words ("Paused for a moment", try again, tell
+whoever manages the app), plus Retry when you pass `onRetry`. The fix is for you: the SDK warns in the preview's console
+with the method and lane, and the preview's Issues tab logs the pause. Waiting or raising the limit
+won't help: find the effect and fix it as below. Polling once a second, many identical reads sent at
+once, and writes never trip it.
+
 Design for these limits from the start:
 
 - Keep each user action to a handful of requests. Never split one save into many small
@@ -175,6 +188,16 @@ Design for these limits from the start:
   it is needed.
 - Load data when a screen opens or the user acts. Don't poll on a timer, and don't refetch
   whole collections after every save.
+- Never call `refetch()` or a fetch from an effect that depends on state it sets. The answer
+  changes that state, the effect runs again, and the app sends the same request forever (with
+  request pacing on, Sutton pauses it with `reason: 'loop'`). Refetch only after a save or a user action, and derive what
+  you can during render instead of storing it from an effect.
+- Have state updates return the same object when nothing changed, so React keeps the old one and
+  nothing that depends on it runs again: `setDraft((d) => (d.lines === lines ? d : { ...d, lines }))`,
+  not `setDraft((d) => ({ ...d, lines }))`. Rebuilding an array or object on every update is what
+  turns an effect into a loop.
+- Stop on an error: show `AppErrorAlert` and let the user retry. Never treat a failed request as
+  empty data and fetch again, and never retry in a loop or from an effect.
 
 ## Sutton API from the backend
 
