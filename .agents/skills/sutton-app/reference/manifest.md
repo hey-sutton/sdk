@@ -104,7 +104,7 @@ project/                 # required in the zip — source, SPEC, tooling (not de
   src/
   SPEC.md
   package.json
-  package-lock.json      # when the app has one
+  package-lock.json      # the app's own, or its share of the workspace's lockfile
 ```
 
 Max zip size: **10MB**. Do not strip `project/` or rebuild the archive by hand.
