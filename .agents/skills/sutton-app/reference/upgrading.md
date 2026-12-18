@@ -58,6 +58,21 @@ instead of `502`.
 - Where the frontend reads the backend's error, a `RATE_LIMITED` code with status `429` now
   arrives instead of `UPSTREAM_ERROR`, and `AppErrorAlert` shows the rate-limit guidance.
 
+## Frontend code calls a console method other than `console.warn` or `console.error`
+
+That's `console.log`, `info`, `debug`, `table`, `dir`, `dirxml`, `trace`, `assert`, `clear`,
+`count`, `countReset`, `group`, `groupCollapsed`, `groupEnd`, `time`, `timeEnd`, `timeLog`,
+`timeStamp`, `profile` and `profileEnd`. `studio pack` used to strip these calls from the frontend
+bundle, along with any argument it could drop, so `console.log(cart.items[0].sku)` never ran. The bundle now keeps every console
+call and runs its arguments. The preview prints them in the browser's console, and a published
+app keeps them quiet: only warnings and errors print there.
+
+- An argument that throws now throws in the app. Look at each call's arguments for reads that can
+  fail, such as an index into a list that may be empty, and guard them or remove the call. The
+  preview runs the same bundle the published app gets, so check it before publishing.
+- Keep logs out of code that runs on every render or for every row: a published app doesn't
+  print them, but still evaluates their arguments.
+
 <!--
 Maintainers: add a note when a release renames, removes or changes the behaviour of anything an
 app can use. Start the heading with what to grep for in the app, not a version number, and keep
