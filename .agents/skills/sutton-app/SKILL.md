@@ -509,7 +509,10 @@ Jobs/schedules: `createHandler({ jobs })` + `appJobs({ env })` —
 [reference/jobs-and-schedules.md](reference/jobs-and-schedules.md). Webhooks:
 `createHandler({ webhooks })`, verify with `verifyWebhookSignature` before acting —
 [reference/webhooks.md](reference/webhooks.md). SQL migrations are additive and forward-only:
-[reference/d1-migrations.md](reference/d1-migrations.md).
+[reference/d1-migrations.md](reference/d1-migrations.md). Sharing data with other apps in the
+organization: declare `exports` in the manifest, implement them with `defineExports`, and call
+another app's with `callApp`. Make write exports safe to run twice —
+[reference/sharing.md](reference/sharing.md).
 
 See `src/backend/index.js` in the `full-featured` template for the reference layout.
 Proxy details: [reference/proxy-and-api.md](reference/proxy-and-api.md).
@@ -528,6 +531,7 @@ Proxy details: [reference/proxy-and-api.md](reference/proxy-and-api.md).
 - [reference/backend-env-secrets.md](reference/backend-env-secrets.md) — env/secrets in Workers
 - [reference/jobs-and-schedules.md](reference/jobs-and-schedules.md) — jobs, schedules, DIGIT_JOBS
 - [reference/webhooks.md](reference/webhooks.md) — inbound webhooks, signature verification
+- [reference/sharing.md](reference/sharing.md) — exports other apps can call, `defineExports`, `callApp`, its errors, and safe writes
 - [reference/d1-migrations.md](reference/d1-migrations.md) — forward-only additive D1 SQL, applied on deploy
 - [reference/publish.md](reference/publish.md) — draft/published deployment workflows and zip rules
 - [reference/draft-and-publish.md](reference/draft-and-publish.md) — channel behavior and draft safety

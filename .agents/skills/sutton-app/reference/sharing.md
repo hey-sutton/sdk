@@ -1,0 +1,178 @@
+# Sharing data between apps
+
+An app can let other apps in its organization call named functions in its backend. These are
+its **exports**. Another app's backend calls an export as the user who is using it and gets back
+only what the export returns. The exporting app's own code runs with its own permissions and
+rules, so it decides which rows that user gets.
+
+Two apps take part in every call:
+
+- The **source** declares and implements the export.
+- The **consumer** calls it with `callApp`.
+
+Nothing is shared until a person who can publish the source app shares an export with a consumer
+app. They do this in Sutton Studio, in the source app's **Settings → Sharing** section. They can
+share an export as **read** (the consumer may call read exports) or **read and change** (the
+consumer may also call write exports), and stop sharing at any time. Stopping takes effect on the
+next call.
+
+Sutton checks every call:
+
+- Both apps are in the same organization.
+- A grant for that export exists.
+- The source app's published version declares the export.
+- The user can see the source app.
+
+## Declare exports in the manifest
+
+Exports need a `backend`. Declare each one under the top-level `exports` key:
+
+```json
+{
+  "permissions": [],
+  "backend": { "kind": "cloudflare-worker" },
+  "exports": {
+    "listOpenOrders": {
+      "access": "read",
+      "description": "Open sales orders"
+    },
+    "updateShipDate": {
+      "access": "write",
+      "description": "Ship dates on sales orders"
+    }
+  }
+}
+```
+
+Rules (publish-validated):
+
+- Names match `^[a-zA-Z][a-zA-Z0-9_]{0,62}$`. The name is what gets shared, so treat it as
+  permanent: grants stay on the old name, so renaming an export stops every app that was using it.
+- At most **32** exports per app.
+- `access` is `"read"` or `"write"`. Use `"write"` for any export that creates, changes or deletes
+  data, or that has any other side effect.
+- `description` is optional, at most 500 characters. Studio shows it to the people who decide what
+  to share, so write it as a short noun phrase that names the data ("Open sales orders").
+- No other keys are allowed.
+
+Only the **published** version's exports count. A draft's exports are never callable, and an
+export you remove from the published version stops working at once. Its grants stay listed in
+Studio and come back if you publish the export again.
+
+## Implement exports with `defineExports`
+
+Pass the handlers to `createHandler({ exports })`, keyed by the names in the manifest:
+
+```js
+import { createHandler, defineExports, err } from '@heysutton/sdk-server';
+
+export default createHandler({
+  fetch: async () => err({ code: 'NOT_FOUND', message: 'Not found.', status: 404 }),
+  exports: defineExports({
+    listOpenOrders: async ({ input, api }) => {
+      // Validate the caller's input like any request body
+      const first = Number.isInteger(input?.first) ? Math.min(input.first, 100) : 20;
+      const { data } = await api.query('{ me { id } }');
+      return listOpenOrdersFor(data.me.id, first);
+    },
+  }),
+});
+```
+
+Each handler gets `{ input, consumer: { appId }, request, env, ctx, api }`:
+
+- `input` is the caller's JSON, as sent. Treat it like any request body: validate its shape and
+  limits before you use it.
+- `consumer.appId` is the calling app's id, the same whether the call comes from its published
+  version or its draft. Sutton has already checked that it may call this export. A draft can call
+  read exports only.
+- `api` is the Sutton API, acting as the calling user with this app's permissions. As in `fetch`,
+  the user's own access limits what it returns.
+- `request` stands for that user. It has no URL or body.
+
+Return JSON. The result can be at most **1 MB**. A bigger result reaches the caller as
+`TOO_LARGE`. A handler that throws reaches the caller only as `EXPORT_FAILED`, with no message.
+The error goes to this app's Worker log.
+
+An export can't call another app. `callApp` inside an export fails with `NESTED_CALL`.
+
+## Call another app with `callApp`
+
+Call from the consumer's backend, inside a handler that has a user behind it (`fetch`):
+
+```js
+import { HandlerError, callApp, createHandler, err, ok } from '@heysutton/sdk-server';
+
+export default createHandler({
+  fetch: async ({ request, env }) => {
+    try {
+      const orders = await callApp(env, request, {
+        app: 'sales-hub-1a2b3c4d',
+        export: 'listOpenOrders',
+        input: { first: 20 },
+      });
+      return ok({ data: orders });
+    } catch (error) {
+      if (error instanceof HandlerError && error.code === 'NOT_GRANTED') {
+        return err({
+          code: 'NOT_GRANTED',
+          message: 'Ask a publisher of Sales hub to share open orders with this app.',
+          status: 403,
+        });
+      }
+      throw error;
+    }
+  },
+});
+```
+
+- `app` is the source app's id, the subdomain it is served on.
+- `export` is the export's name. `input` is optional JSON of at most **1 MB**.
+- Jobs, schedules and webhooks have no user, so they can't call other apps (`USER_REQUIRED`).
+- A draft consumer may call **read** exports only, and always reaches the source's published
+  version. Calling a write export from a draft fails with `WRITE_NOT_ALLOWED`. Publish the
+  consumer to test a write.
+- Calls only work once the apps are published or in a draft on Sutton. Local dev has no platform
+  binding, so `callApp` fails with `MISSING_CONFIG` there.
+
+## Errors
+
+A refused or failed call throws a `HandlerError`. Its `code` is one of:
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `NOT_FOUND` | No such app, or the user can't see it | Check the app id. Show a "not available" state |
+| `NOT_GRANTED` | The export isn't shared with this app | Ask a publisher of the source app to share it |
+| `WRITE_NOT_ALLOWED` | A write export with read access, or from a draft | Ask for "read and change", or publish this app |
+| `SOURCE_UNAVAILABLE` | The source app is disabled, unpublished or mid-update | Try again later |
+| `EXPORT_NOT_FOUND` | The published version doesn't declare or implement the export | Check the name against the source's manifest |
+| `EXPORT_FAILED` | The export threw | Its outcome is unknown. See below |
+| `EXPORT_TIMEOUT` | The export took more than 8 seconds | Its outcome is unknown. See below |
+| `TOO_LARGE` | The input or the result is over 1 MB | Ask for less: page through results |
+| `REQUEST_EXPIRED` | The user's session ended, or they left the organization | Have the user reload |
+| `USER_REQUIRED` | No user is behind the request (a job or webhook) | Call from `fetch` only |
+| `NESTED_CALL` | An export tried to call another app | Exports can't chain: call each app from the consumer |
+| `RATE_LIMITED` | Too many calls | Try again later |
+| `UPSTREAM_ERROR` | The call didn't reach Sutton, or got no usable answer | Try again later |
+| `MISSING_CONFIG` | No platform binding: the backend isn't running on Sutton (local dev) | Test calls in a draft or published app on Sutton |
+
+Switch on `error.code`, not on the message. Messages are for logs, not for users.
+
+## Make write exports safe to run twice
+
+A call has **8 seconds**. After `EXPORT_TIMEOUT` or `EXPORT_FAILED`, the export may still have
+run, or may still be running. The consumer can't tell whether the change happened, and a retry
+can apply it twice.
+
+So write every write export to be idempotent:
+
+- Have the consumer send an id for the change in `input` (for example `requestId`, a UUID it
+  creates once per user action and reuses on every retry).
+- In the export, record that id with the change, in the same transaction or D1 batch. If the id
+  is already recorded, return the earlier result instead of writing again.
+- Prefer setting values ("set the ship date to 2026-03-01") over adjusting them ("add 3 days"),
+  so a repeat lands on the same result.
+
+On `EXPORT_TIMEOUT` or `EXPORT_FAILED`, the consumer should retry with the **same** id, or tell
+the user the result is unknown and let them check. It should never tell the user the change
+failed.
