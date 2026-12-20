@@ -511,7 +511,8 @@ Jobs/schedules: `createHandler({ jobs })` + `appJobs({ env })` —
 [reference/webhooks.md](reference/webhooks.md). SQL migrations are additive and forward-only:
 [reference/d1-migrations.md](reference/d1-migrations.md). Sharing data with other apps in the
 organization: declare `exports` in the manifest, implement them with `defineExports`, and call
-another app's with `callApp`. Make write exports safe to run twice —
+another app's with `callApp`, passing that app's `subdomain` as `app`, never its `id` (a UUID,
+which fails with `NOT_FOUND`). Make write exports safe to run twice —
 [reference/sharing.md](reference/sharing.md).
 
 See `src/backend/index.js` in the `full-featured` template for the reference layout.

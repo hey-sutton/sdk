@@ -83,9 +83,9 @@ Each handler gets `{ input, consumer: { appId }, request, env, ctx, api }`:
 
 - `input` is the caller's JSON, as sent. Treat it like any request body: validate its shape and
   limits before you use it.
-- `consumer.appId` is the calling app's id, the same whether the call comes from its published
-  version or its draft. Sutton has already checked that it may call this export. A draft can call
-  read exports only.
+- `consumer.appId` is the calling app's subdomain (not its UUID `id`), the same whether the call
+  comes from its published version or its draft. Sutton has already checked that it may call
+  this export. A draft can call read exports only.
 - `api` is the Sutton API, acting as the calling user with this app's permissions. As in `fetch`,
   the user's own access limits what it returns.
 - `request` stands for that user. It has no URL or body.
@@ -126,7 +126,12 @@ export default createHandler({
 });
 ```
 
-- `app` is the source app's id, the subdomain it is served on.
+- `app` is the source app's **subdomain**, the first label of the host its published version is
+  served on (`sales-hub-1a2b3c4d` for `https://sales-hub-1a2b3c4d.<apps domain>`). Never pass the
+  app's `id`: that is a UUID (`3f6c2a9e-…`), and a call with it fails with `NOT_FOUND`, the same
+  error as an app that doesn't exist. To find the subdomain, list the organization's apps with
+  the Sutton API's `apps` query (the `apps` tool) and take the source app's `subdomain` field,
+  not its `id`. Don't use `previewSubdomain` either: calls always reach the published version.
 - `export` is the export's name. `input` is optional JSON of at most **1 MB**.
 - Jobs, schedules and webhooks have no user, so they can't call other apps (`USER_REQUIRED`).
 - A draft consumer may call **read** exports only, and always reaches the source's published
@@ -141,7 +146,7 @@ A refused or failed call throws a `HandlerError`. Its `code` is one of:
 
 | Code | Meaning | What to do |
 | --- | --- | --- |
-| `NOT_FOUND` | No such app, or the user can't see it | Check the app id. Show a "not available" state |
+| `NOT_FOUND` | No such app, or the user can't see it | Check that `app` is the source's `subdomain`, not its UUID `id`. Show a "not available" state |
 | `NOT_GRANTED` | The export isn't shared with this app | Ask a publisher of the source app to share it |
 | `WRITE_NOT_ALLOWED` | A write export with read access, or from a draft | Ask for "read and change", or publish this app |
 | `SOURCE_UNAVAILABLE` | The source app is disabled, unpublished or mid-update | Try again later |
