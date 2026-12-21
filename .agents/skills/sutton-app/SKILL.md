@@ -166,7 +166,7 @@ Full deployment details and safety notes: [reference/publish.md](reference/publi
 
 **Debugging a published app.** The harness forwards uncaught errors, unhandled rejections,
 `console.error` / `console.warn`, bundle load failures and failed Sutton API / backend calls
-to the Sutton host. In Sutton Studio they appear in the draft's Issues tab. Errors, and Sutton's
+to the Sutton host. In Sutton Studio they appear in the draft's Console. Errors, and Sutton's
 own summary of the SDK's known warnings (such as a request paused for looping), are attached to
 the next chat message automatically.
 Elsewhere, ask the user to copy errors and warnings from the browser's developer console, and

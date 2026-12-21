@@ -167,7 +167,7 @@ the app is sending it, nearly always an effect that refetches and depends on sta
 sets. `AppError` has `reason: 'loop'` and `request` (`method`, and `lane`: `backend` or `api`).
 `AppErrorAlert` shows the app's users only plain words ("Paused for a moment", try again, tell
 whoever manages the app), plus Retry when you pass `onRetry`. The fix is for you: the SDK warns in the preview's console
-with the method and lane, and the preview's Issues tab logs the pause. Waiting or raising the limit
+with the method and lane, and the preview's Console logs the pause. Waiting or raising the limit
 won't help: find the effect and fix it as below. Polling once a second, many identical reads sent at
 once, and writes never trip it.
 
