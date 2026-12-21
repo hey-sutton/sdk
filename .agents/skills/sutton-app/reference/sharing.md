@@ -53,6 +53,9 @@ Rules (publish-validated):
   data, or that has any other side effect.
 - `description` is optional, at most 500 characters. Studio shows it to the people who decide what
   to share, so write it as a short noun phrase that names the data ("Open sales orders").
+- `mcp` is optional. `true` also offers the export to AI assistants connected to the Sutton MCP
+  (see [Exports over the Sutton MCP](#exports-over-the-sutton-mcp)). Leave it off for anything an
+  assistant shouldn't reach.
 - No other keys are allowed.
 
 Only the **published** version's exports count. A draft's exports are never callable, and an
@@ -79,13 +82,14 @@ export default createHandler({
 });
 ```
 
-Each handler gets `{ input, consumer: { appId }, request, env, ctx, api }`:
+Each handler gets `{ input, consumer, request, env, ctx, api }`:
 
 - `input` is the caller's JSON, as sent. Treat it like any request body: validate its shape and
   limits before you use it.
-- `consumer.appId` is the calling app's subdomain (not its UUID `id`), the same whether the call
-  comes from its published version or its draft. Sutton has already checked that it may call
-  this export. A draft can call read exports only.
+- `consumer` says who called. For another app it is `{ appId }`: the calling app's subdomain (not
+  its UUID `id`), the same whether the call comes from its published version or its draft. For a
+  person's AI assistant on the Sutton MCP it is `{ kind: "mcp", userId }`. Sutton has already
+  checked that the caller may call this export. A draft can call read exports only.
 - `api` is the Sutton API, acting as the calling user with this app's permissions. As in `fetch`,
   the user's own access limits what it returns.
 - `request` stands for that user. It has no URL or body.
@@ -181,3 +185,51 @@ So write every write export to be idempotent:
 On `EXPORT_TIMEOUT` or `EXPORT_FAILED`, the consumer should retry with the **same** id, or tell
 the user the result is unknown and let them check. It should never tell the user the change
 failed.
+
+## Exports over the Sutton MCP
+
+An export can also be used by a person's AI assistant connected to the Sutton MCP, when their
+organization has Studio apps on MCP turned on. It needs two things: `"mcp": true` on its manifest
+entry, and its handler wrapped in `mcpExport` from `@heysutton/sdk-server`. No grant is needed:
+the person must be able to open the app, and the export runs as them.
+
+```json
+"exports": {
+  "listMetrics": { "access": "read", "description": "Metrics and goals", "mcp": true },
+  "setMetricValue": { "access": "write", "description": "Set a metric", "mcp": true }
+}
+```
+
+```js
+import { createHandler, defineExports, mcpExport } from "@heysutton/sdk-server";
+
+export default createHandler({
+  fetch,
+  exports: defineExports({
+    // consumer is { appId } for another app, or { kind: "mcp", userId } for a person
+    listMetrics: mcpExport(({ env }) => listMetrics(env)),
+  }),
+});
+```
+
+- An export not wrapped in `mcpExport` is refused to the assistant before it runs, and still
+  takes calls from apps as before, with `consumer.appId`.
+- The assistant lists the apps and exports it can use, then calls one with JSON `input`. Every
+  call runs from the assistant's write tool, since the app's code can change its own data.
+  Whether the person is asked first, each time or once, is up to their assistant, not Sutton, so
+  never rely on a prompt before a write export runs.
+- `api` acts as that person, with this app's manifest permissions narrowed to the ones they hold.
+  A **read** export gets read permissions only, so its `api` can't change Sutton data. Code that
+  writes D1, KV or R2, or calls the API as the app (`platformApi({ env })` without `request`), can
+  still change data: mark any export that does `"access": "write"`.
+  A person missing a permission the export needs is refused before it runs.
+- Make a write export safe to run twice, as above.
+- Exports run over MCP only on a version promoted from preview, not one published straight to
+  live.
+- The assistant gets at most 256 KB of the result, cut down if it is larger. The call has at most
+  30 seconds, and the assistant's program that makes it stops after 20. The result is shown to
+  the model as the app's data, not as instructions.
+- Only the published version's exports count, as for apps.
+
+`examples/metrics-goals` (`sutton create --template metrics-goals`) is a complete example: a
+D1 table of metrics with a read and a write export, both offered over MCP.

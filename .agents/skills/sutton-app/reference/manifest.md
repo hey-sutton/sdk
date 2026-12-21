@@ -28,6 +28,7 @@ type AppManifest = {
   exports?: Record<string, { // functions other apps may call once shared; needs `backend`
     access: 'read' | 'write'; // `write` for anything with a side effect
     description?: string;     // ≤500 chars, shown in Studio's Sharing section
+    mcp?: boolean;            // true: also callable by AI assistants on the Sutton MCP
   }>;                         // name ^[a-zA-Z][a-zA-Z0-9_]{0,62}$, max 32; see reference/sharing.md
   build?: {                // written by `sutton studio pack` into the zip copy — do not author it
     starter: string | null; // starter release tag (or git:<sha> from a checkout)
@@ -66,8 +67,9 @@ type AppManifest = {
   timer/webhook side effects stay off
 - Optional top-level `exports` (requires `backend`): functions other apps in the organization may
   call as the same user, once a publisher of this app shares them in Studio. Names match
-  `^[a-zA-Z][a-zA-Z0-9_]{0,62}$`, max 32; each is `{ access: "read" | "write", description? }`
-  with no other keys, and a description of at most 500 characters. Only the published version's
+  `^[a-zA-Z][a-zA-Z0-9_]{0,62}$`, max 32; each is `{ access: "read" | "write", description?, mcp? }`
+  with no other keys, and a description of at most 500 characters. `mcp: true` also offers the
+  export to AI assistants on the Sutton MCP, once its handler is wrapped in `mcpExport`. Only the published version's
   exports are callable. Implement them with `createHandler({ exports: defineExports({...}) })` —
   see [sharing.md](sharing.md)
 - `frontend/index.js` must exist; `frontend/index.html` and `frontend/loader.js` are
