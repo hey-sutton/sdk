@@ -223,6 +223,14 @@ export default createHandler({
   writes D1, KV or R2, or calls the API as the app (`platformApi({ env })` without `request`), can
   still change data: mark any export that does `"access": "write"`.
   A person missing a permission the export needs is refused before it runs.
+- An export run over MCP can't delete Sutton data. Its `api` is refused every delete. While any
+  export of the published version has `mcp: true`, the app's bot (`platformApi({ env })` without
+  `request`) is refused every delete too, everywhere: cron, jobs, webhooks and `waitUntil` work,
+  not only during an MCP call. Deletes made in a person's session still work. Writes are not
+  affected.
+- Removing `mcp: true` from every export and publishing again gives the bot its deletes back, on
+  its next call. That includes jobs queued earlier, by an MCP call among others, and jobs still
+  running. Check what the app has queued before you remove it.
 - Make a write export safe to run twice, as above.
 - Exports run over MCP only on a version promoted from preview, not one published straight to
   live.

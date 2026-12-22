@@ -69,7 +69,9 @@ type AppManifest = {
   call as the same user, once a publisher of this app shares them in Studio. Names match
   `^[a-zA-Z][a-zA-Z0-9_]{0,62}$`, max 32; each is `{ access: "read" | "write", description?, mcp? }`
   with no other keys, and a description of at most 500 characters. `mcp: true` also offers the
-  export to AI assistants on the Sutton MCP, once its handler is wrapped in `mcpExport`. Only the published version's
+  export to AI assistants on the Sutton MCP, once its handler is wrapped in `mcpExport`. While any
+  export of the published version has `mcp: true`, the app's bot can't delete Sutton data (see
+  [sharing.md](sharing.md#exports-over-the-sutton-mcp)). Only the published version's
   exports are callable. Implement them with `createHandler({ exports: defineExports({...}) })` —
   see [sharing.md](sharing.md)
 - `frontend/index.js` must exist; `frontend/index.html` and `frontend/loader.js` are
