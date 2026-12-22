@@ -232,8 +232,10 @@ export default createHandler({
   its next call. That includes jobs queued earlier, by an MCP call among others, and jobs still
   running. Check what the app has queued before you remove it.
 - Make a write export safe to run twice, as above.
-- Exports run over MCP only on a version promoted from preview, not one published straight to
-  live.
+- An app whose live version was published straight to live before Sutton gave every published
+  version its own worker can't run exports over MCP until it is published again. The call is
+  refused with "Publish this app again to use it over MCP". An app made live by promoting a
+  preview already has its own worker, and needs nothing.
 - The assistant gets at most 256 KB of the result, cut down if it is larger. The call has at most
   30 seconds, and the assistant's program that makes it stops after 20. The result is shown to
   the model as the app's data, not as instructions.
