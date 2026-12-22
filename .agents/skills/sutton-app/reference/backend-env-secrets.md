@@ -1,6 +1,6 @@
 # Backend env vars and secrets
 
-Env vars and secrets are configured on the **app record in Digit** (UI only — there are no
+Env vars and secrets are configured on the **app record in Sutton** (UI only — there are no
 MCP tools to manage them). They are **injected into the app's Cloudflare Worker**, not
 into the frontend bundle.
 

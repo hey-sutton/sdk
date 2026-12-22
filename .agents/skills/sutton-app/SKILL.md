@@ -53,7 +53,7 @@ stop and ask the user to connect the Sutton tools before continuing.
 | Manifest permissions      | MCP tool **`appPermissions`** — put each permission’s **`key`** in `manifest.json`                            |
 | Find an existing app’s id | MCP tool **`apps`**                                                                                           |
 | Standalone publish        | **`generateAppUploadLink`** → HTTP POST zip → **`publishApp`** (`channel`) → poll **`appPublish`**            |
-| App Builder deploy        | **`publishAppZip`** → draft; the Sutton web app's Publish action promotes it to the published app             |
+| App Builder deploy        | **`publishAppZip`** → draft; Studio's **Publish app** button promotes it to the published app                 |
 
 There are **no** MCP tools to create, update, or delete apps, or to manage env/secrets —
 those stay in the Sutton UI. Do not invent them.
@@ -138,7 +138,7 @@ The Sutton App Builder is draft-first:
   successful draft deploy does **not** change the published app.
 - Talk about that result as “built a draft,” never “published.” Keep iterating by packing
   and deploying another draft.
-- The Sutton web app's explicit Publish action promotes the current draft build to the published app.
+- The **Publish app** button at the top of the app's page in Studio promotes the current draft build to the published app.
   Publish ships the reviewed build and applies pending migrations on the published app only — it is not a
   config promote. **Promote does not wipe published env/secrets** — draft shares published env and
   secrets, and Sutton Settings write the published app only. Nothing is copied from draft onto the published app for
@@ -452,7 +452,7 @@ or secrets — draft already shares them, and promote is not a config copy. Deta
 
 ```
 pack → draft (App Builder: publishAppZip; standalone MCP: publishApp channel=preview)
-draft → explicit Sutton web Publish action → published app
+draft → Publish app button in Studio → published app
 ```
 
 The zip does **not** travel through standalone MCP. If you cannot upload it, stop and tell the

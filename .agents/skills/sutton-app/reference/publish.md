@@ -21,8 +21,8 @@ publishAppZip({ zipPath: "apps/app/app.zip" })
 
 `publishAppZip` always deploys a draft. It waits for the draft deployment to reach a
 terminal state and reports failure details. A successful result means **the published app is
-unchanged**. The user promotes that exact draft build with the explicit Publish action in
-the Sutton web app. The builder must not publish to the published app or describe the draft as
+unchanged**. The user promotes that exact draft build with the **Publish app** button at the
+top of the app's page in Studio. The builder must not publish to the published app or describe the draft as
 production.
 
 ### Standalone MCP
@@ -48,7 +48,7 @@ do not assume a draft is published just because its `appPublish` row succeeded.
 
 ## Prerequisites
 
-1. The user has **created the app in Digit** (UI). Deployment never creates apps — there are
+1. The user has **created the app in Sutton** (UI). Deployment never creates apps — there are
    no MCP tools to create, update, or delete apps. If the app does not exist, stop and ask
    the user to create it in Sutton.
 2. You know the app `id` — resolve it with MCP `apps`, or use the builder's request context.

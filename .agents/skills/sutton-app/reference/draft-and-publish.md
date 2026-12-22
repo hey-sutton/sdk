@@ -15,7 +15,7 @@ promoted without rebuilding it.
 For the Sutton App Builder:
 
 ```text
-edit → npm run pack → publishAppZip → owner reviews draft → explicit web Publish → published app
+edit → npm run pack → publishAppZip → owner reviews draft → Publish app in Studio → published app
 ```
 
 For standalone MCP clients, `publishApp` accepts `channel: "preview" | "live"`. The omitted
@@ -23,8 +23,8 @@ value remains `live` for backwards compatibility, so a caller must pass `channel
 when it wants a non-production deploy.
 
 Never describe a successful draft deployment as a production publish. If a draft deploy
-fails, fix the bundle and deploy a new upload. If the user wants to ship, use the Sutton web
-app's explicit Publish action for the current draft build. Publish ships the reviewed
+fails, fix the bundle and deploy a new upload. If the user wants to ship, they click **Publish app** at
+the top of the app's page in Studio, which publishes the current draft build. Publish ships the reviewed
 build and applies pending migrations on the published app only — it is not a config promote. **Promote does
 not wipe published env/secrets** — draft shares published env and secrets, and Sutton Settings write
 the published app only. Nothing is copied from draft onto the published app for env or secrets.

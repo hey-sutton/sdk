@@ -45,7 +45,7 @@ A Studio preview reads the preview build's manifest. Deploy a new preview before
 - a label with no composer `layoutJson`, of the wrong type, or that can't be loaded.
 - a label size outside 0.5 to 20 inches.
 - `copies` outside 1 to 50.
-- a document that is too large.
+- a document over 32 MB, all records times all copies. The message says how large the labels are and how many fit in one call. A label with a logo and an item photo is often over 1 MB, so 20 to 30 of those fit.
 - a call within a second of the last ("Too many calls"), or while another renders ("A label is already being rendered").
 - any call on a host that predates `printLabel`.
 
